@@ -1,11 +1,11 @@
-# Review instruction
+# Инструкция проверки
 
-Replace this text before grading. State:
+Замени этот текст перед проверкой. Укажи:
 
-1. The scoring scale for each question (for example 0/1 or 0–3).
-2. The rubric, expected concepts, and any allowed alternative answers.
-3. How to score an empty or malformed answer.
-4. Feedback language, length, and tone.
-5. Whether all questions are graded independently and any exception to that rule.
+1. Шкалу оценки каждого вопроса (например, 0/1 или 0–3).
+2. Критерии, ожидаемые понятия и допустимые альтернативные ответы.
+3. Как оценивать пустой или некорректный ответ.
+4. Язык, длину и тон обратной связи.
+5. Проверяется ли каждый вопрос независимо и какие есть исключения.
 
-The agent must ask before grading if this file leaves a decision that could change a grade ambiguous.
+Если этот файл оставляет решение, способное изменить оценку, неоднозначным, агент обязан уточнить его до начала проверки.

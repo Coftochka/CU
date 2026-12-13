@@ -1,4 +1,4 @@
-"""Read-only LMS download and local review handoff commands."""
+"""Команды read-only выгрузки LMS и локальной подготовки проверки."""
 from __future__ import annotations
 
 import argparse
@@ -40,6 +40,16 @@ def plain_html(value: str | None) -> str:
     return parser.text()
 
 
+class RussianArgumentParser(argparse.ArgumentParser):
+    """Локализует стандартные заголовки справки argparse."""
+
+    def format_help(self) -> str:
+        return (super().format_help()
+                .replace("usage:", "Использование:")
+                .replace("positional arguments:", "Команды:")
+                .replace("options:", "Параметры:"))
+
+
 @dataclass(frozen=True)
 class Settings:
     list_api_url: str
@@ -58,13 +68,13 @@ def load_settings(path: Path) -> Settings:
     source_url = str(lms["list_url"])
     parsed = urlsplit(source_url)
     if parsed.netloc != "my.centraluniversity.ru":
-        raise ValueError("list_url must point to my.centraluniversity.ru")
+        raise ValueError("list_url должен указывать на my.centraluniversity.ru")
     if parsed.path == "/api/micro-lms/tasks":
         api_path = parsed.path
     elif parsed.path.startswith("/learn/tasks/students-tasks"):
         api_path = "/api/micro-lms/tasks"
     else:
-        raise ValueError("list_url must be a CU students-tasks URL or /api/micro-lms/tasks URL")
+        raise ValueError("list_url должен быть ссылкой ЦУ students-tasks или /api/micro-lms/tasks")
     query = [(key, value) for key, value in parse_qsl(parsed.query, keep_blank_values=True)
              if key not in {"pageNumber", "pageSize", "limit", "offset"}]
     list_api_url = urlunsplit((parsed.scheme, parsed.netloc, api_path, urlencode(query, doseq=True), ""))
@@ -104,10 +114,10 @@ def paged_list(api_url: str, cookie: str, cookie_name: str) -> list[dict[str, An
         next_page = page(len(items))
         batch = next_page.get("items", [])
         if not batch:
-            raise RuntimeError(f"API paging stopped at {len(items)} of {total} tasks")
+            raise RuntimeError(f"Пагинация API остановилась на {len(items)} из {total} работ")
         items.extend(batch)
     if len(items) != total:
-        raise RuntimeError(f"Expected {total} tasks, got {len(items)}")
+        raise RuntimeError(f"Ожидалось {total} работ, получено {len(items)}")
     return items
 
 
@@ -117,7 +127,7 @@ def name_of(task: dict[str, Any]) -> str:
 
 
 def find_text(value: Any, question_id: int) -> str | None:
-    """Best-effort prompt lookup in LMS exercise content without assuming a schema."""
+    """Пытается найти текст вопроса в данных LMS без предположения о схеме."""
     if isinstance(value, dict):
         if value.get("id") == question_id:
             for key in ("question", "text", "content", "title", "description"):
@@ -174,20 +184,20 @@ def cmd_download(args: argparse.Namespace) -> None:
     settings = load_settings(Path(args.config))
     cookie = os.getenv(settings.cookie_env)
     if not cookie:
-        raise SystemExit(f"Set {settings.cookie_env}; see README.md for safe cookie instructions.")
+        raise SystemExit(f"Задай {settings.cookie_env}; безопасная инструкция для cookie — в README.md.")
     items = paged_list(settings.list_api_url, cookie, settings.cookie_name)
     names = Counter((item.get("exercise") or {}).get("name", "") for item in items)
     if settings.assignment_match:
         matcher = re.compile(settings.assignment_match, re.IGNORECASE)
         items = [item for item in items if matcher.search((item.get("exercise") or {}).get("name", ""))]
     if not items:
-        raise SystemExit("No tasks matched selection.assignment_match.")
+        raise SystemExit("Ни одна работа не соответствует selection.assignment_match.")
     parsed = urlsplit(settings.list_api_url)
     detail_base = urlunsplit((parsed.scheme, parsed.netloc, "/api/micro-lms/tasks", "", ""))
     submissions = [normalize_task(get_json(f"{detail_base}/{item['id']}", cookie, settings.cookie_name)) for item in items]
     counts = Counter(len(row["questions"]) for row in submissions)
     if settings.expected_question_count and set(counts) != {settings.expected_question_count}:
-        raise SystemExit(f"Expected {settings.expected_question_count} questions, got {dict(counts)}")
+        raise SystemExit(f"Ожидалось {settings.expected_question_count} вопросов, получено {dict(counts)}")
     archive = {"source": {"list_api_url": settings.list_api_url}, "submissions": submissions}
     empty = sum(not question["answer_text"] for row in submissions for question in row["questions"])
     audit = {"selected_submissions": len(submissions), "assignment_names": dict(names),
@@ -210,9 +220,9 @@ def cmd_prepare_review(args: argparse.Namespace) -> None:
     source = Path(args.directory) / "submissions.json"
     target = Path(args.directory) / "review_template.json"
     if not source.exists():
-        raise SystemExit("Run download first.")
+        raise SystemExit("Сначала запусти download.")
     dump(target, template_for(load_json(source)))
-    print(f"Wrote {target}; copy it to reviews.json after applying the review instruction.")
+    print(f"Создан {target}; после проверки скопируй его в reviews.json.")
 
 
 def index_reviews(reviews: dict[str, Any]) -> dict[int, dict[int, dict[str, Any]]]:
@@ -220,7 +230,7 @@ def index_reviews(reviews: dict[str, Any]) -> dict[int, dict[int, dict[str, Any]
     for row in reviews.get("reviews", []):
         submission_id = row.get("submission_id")
         if submission_id in result:
-            raise ValueError(f"Duplicate review for submission {submission_id}")
+            raise ValueError(f"Повторяющаяся проверка для работы {submission_id}")
         result[submission_id] = {question["question_id"]: question for question in row.get("questions", [])}
     return result
 
@@ -229,17 +239,17 @@ def checked_reviews(archive: dict[str, Any], reviews: dict[str, Any]) -> dict[in
     indexed = index_reviews(reviews)
     expected_ids = {row["submission_id"] for row in archive["submissions"]}
     if set(indexed) != expected_ids:
-        raise ValueError("reviews.json submission IDs do not exactly match submissions.json")
+        raise ValueError("Идентификаторы работ в reviews.json не совпадают с submissions.json")
     for row in archive["submissions"]:
         expected_questions = {question["question_id"] for question in row["questions"]}
         actual_questions = set(indexed[row["submission_id"]])
         if actual_questions != expected_questions:
-            raise ValueError(f"Question IDs mismatch for submission {row['submission_id']}")
+            raise ValueError(f"Идентификаторы вопросов не совпадают для работы {row['submission_id']}")
         for review in indexed[row["submission_id"]].values():
             if review.get("score") is not None and not isinstance(review["score"], (int, float)):
-                raise ValueError("Every non-empty score must be numeric")
+                raise ValueError("Каждая непустая оценка должна быть числом")
             if not isinstance(review.get("comment", ""), str):
-                raise ValueError("Every comment must be a string")
+                raise ValueError("Каждый комментарий должен быть строкой")
     return indexed
 
 
@@ -247,7 +257,7 @@ def cmd_validate_review(args: argparse.Namespace) -> None:
     directory = Path(args.directory)
     archive, reviews = load_json(directory / "submissions.json"), load_json(directory / "reviews.json")
     checked_reviews(archive, reviews)
-    print("reviews.json matches every exported submission and question ID.")
+    print("reviews.json соответствует каждой выгруженной работе и каждому вопросу.")
 
 
 def export_rows(archive: dict[str, Any], reviews: dict[str, Any]) -> tuple[list[str], list[list[str]]]:
@@ -279,7 +289,7 @@ def cmd_export_csv(args: argparse.Namespace) -> None:
     path = directory / "review_export.csv"
     with path.open("w", encoding="utf-8-sig", newline="") as handle:
         writer = csv.writer(handle); writer.writerow(headers); writer.writerows(rows)
-    print(f"Wrote {path} ({len(rows)} rows × {len(headers)} columns).")
+    print(f"Создан {path} ({len(rows)} строк × {len(headers)} столбцов).")
 
 
 def cmd_sheets_payload(args: argparse.Namespace) -> None:
@@ -301,16 +311,20 @@ def cmd_sheets_payload(args: argparse.Namespace) -> None:
                            "score": review.get("score"), "comment": review.get("comment", "")})
         payload["rows"].append({"submission_id": row["submission_id"], "student": row["student"]["name"], "questions": fields})
     dump(directory / "sheets_payload.json", payload)
-    print(f"Wrote {directory / 'sheets_payload.json'} for a new copy of the Google Sheets template.")
+    print(f"Создан {directory / 'sheets_payload.json'} для новой копии шаблона Google Sheets.")
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = RussianArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    download = sub.add_parser("download"); download.add_argument("--config", default="config.toml"); download.set_defaults(func=cmd_download)
+    download = sub.add_parser("download", help="Скачать работы из LMS")
+    download.add_argument("--config", default="config.toml", help="Путь к config.toml")
+    download.set_defaults(func=cmd_download)
     for name, func in (("prepare-review", cmd_prepare_review), ("validate-review", cmd_validate_review),
                        ("export-csv", cmd_export_csv), ("make-sheets-payload", cmd_sheets_payload)):
-        command = sub.add_parser(name); command.add_argument("--directory", default="data"); command.set_defaults(func=func)
+        command = sub.add_parser(name)
+        command.add_argument("--directory", default="data", help="Каталог с данными")
+        command.set_defaults(func=func)
     return parser
 
 

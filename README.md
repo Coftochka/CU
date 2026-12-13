@@ -1,29 +1,29 @@
-# CU Review Agent
+# Агент проверки ДЗ ЦУ
 
-This repository lets a Codex-style agent take a reviewer from a Central University LMS queue to a separate, manually reviewable Google Sheets table.
+Этот репозиторий проводит проверяющего от очереди работ LMS Центрального университета к отдельной таблице Google Sheets, которую затем можно проверить вручную.
 
-It is designed for any CU task-list URL, any current reviewer session cookie, any assignment name, and any number of questions. The cookie name is configurable (currently `bff.cookie`). Cookies are read only from the environment, never written to configuration, JSON, CSV, logs, or Google Sheets.
+Он работает с любой ссылкой на список работ ЦУ, актуальной session cookie проверяющего, любым названием задания и любым числом вопросов. Имя cookie настраивается (сейчас используется `bff.cookie`). Cookie считывается только из переменной окружения: она не записывается в конфиг, JSON, CSV, логи или Google Sheets.
 
-## The workflow
+## Как работает процесс
 
-1. The agent asks the reviewer for a CU task-list URL and a temporary session cookie.
-2. The reviewer creates `config.toml` from `examples/config.toml` and puts the cookie in an environment variable.
-3. `download` calls the LMS read-only API, produces a normalized JSON archive and a completeness audit.
-4. The reviewer writes checking rules in `instructions/review.md`, or sends them in chat. The agent fills `data/reviews.json`; it must never submit grades back to the LMS.
-5. `validate-review` checks each submission/question before export.
-6. `make-sheets-payload` creates a payload for an agent with Google Drive access. That agent makes a **new copy** of the Google Sheets template, fills it, and returns its URL. The reviewer performs the final manual check.
+1. Агент запрашивает у проверяющего ссылку на очередь работ ЦУ и временную session cookie.
+2. Проверяющий создаёт `config.toml` из `examples/config.toml` и передаёт cookie через переменную окружения.
+3. Команда `download` вызывает read-only API LMS, сохраняет нормализованный архив JSON и аудит полноты.
+4. Проверяющий описывает правила проверки в `instructions/review.md` или прямо в чате. Агент заполняет `data/reviews.json`, но никогда не отправляет оценки обратно в LMS.
+5. `validate-review` проверяет каждую работу и каждый вопрос до выгрузки.
+6. `make-sheets-payload` создаёт данные для агента с доступом к Google Drive. Такой агент делает **новую копию** шаблона Google Sheets, заполняет её и возвращает ссылку. Проверяющий выполняет финальную ручную проверку.
 
-## Fast start
+## Быстрый старт
 
 ```bash
 cd cu-review-agent
 cp examples/config.toml config.toml
-export CU_BFF_COOKIE='value of bff.cookie, not the cookie name'
+export CU_BFF_COOKIE='значение bff.cookie, без имени cookie'
 python3 -m cu_review download --config config.toml
 python3 -m cu_review prepare-review
 ```
 
-Then edit `instructions/review.md` or tell the agent the review rules. After it creates `data/reviews.json`:
+Затем отредактируй `instructions/review.md` или передай правила проверки агенту в чате. Когда агент подготовит `data/reviews.json`:
 
 ```bash
 python3 -m cu_review validate-review
@@ -31,33 +31,33 @@ python3 -m cu_review export-csv
 python3 -m cu_review make-sheets-payload
 ```
 
-Generated data stays under the configured output directory (normally `data/` beside `config.toml`), which is ignored by Git.
+Данные сохраняются в каталог из конфига (по умолчанию это `data/` рядом с `config.toml`) и игнорируются Git.
 
-## Getting a temporary session cookie
+## Как получить временную session cookie
 
-1. Log in to `https://my.centraluniversity.ru` in your own browser.
-2. Open DevTools → **Application** (or Storage) → **Cookies** → `https://my.centraluniversity.ru`.
-3. Copy the value of `bff.cookie`.
-4. Paste it into the terminal through an environment variable, not a file:
+1. Войди в `https://my.centraluniversity.ru` в своём браузере.
+2. Открой DevTools → **Application** (или Storage) → **Cookies** → `https://my.centraluniversity.ru`.
+3. Скопируй значение `bff.cookie`.
+4. Передай его терминалу через переменную окружения, а не файл:
 
 ```bash
-export CU_BFF_COOKIE='paste value here'
+export CU_BFF_COOKIE='вставь значение сюда'
 ```
 
-Do not send the cookie to a repository, commit it, place it in a ticket, or include it in a Google Sheet. Rotate it by logging out/in if it was exposed.
+Не отправляй cookie в репозиторий, не коммить её, не вставляй в тикет или Google Sheets. Если значение оказалось раскрыто, выйди и снова войди в портал, чтобы получить новую сессию.
 
-## Agent-facing instructions
+## Инструкции для агента
 
-Read [AGENTS.md](AGENTS.md) before acting. It contains the required sequence, the review-result contract, and Google Sheets safety rules.
+Перед началом работы агент обязан прочитать [AGENTS.md](AGENTS.md). В нём указан порядок действий, контракт review-файла и правила безопасной выгрузки в Google Sheets.
 
-## Outputs
+## Результаты
 
-- `data/submissions.json` — normalized source archive; preserves question order by LMS question ID.
-- `data/audit.json` — counts and warnings; use it to distinguish source-empty answers from a failed export.
-- `data/reviews.json` — agent-produced grades/comments in a validated, explicit format.
-- `data/review_export.csv` — portable table for local inspection.
-- `data/sheets_payload.json` — values needed to populate a copied Google Sheets template without overwriting its formulas.
+- `data/submissions.json` — нормализованный архив исходных работ с порядком вопросов LMS.
+- `data/audit.json` — счётчики и предупреждения; помогает отличить пустой ответ студента от сбоя выгрузки.
+- `data/reviews.json` — оценки и комментарии агента в проверяемом формате.
+- `data/review_export.csv` — переносимая таблица для локальной проверки.
+- `data/sheets_payload.json` — значения для новой копии шаблона Google Sheets без перезаписи его формул.
 
-## Troubleshooting
+## Если что-то пошло не так
 
-See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) for known portal/API/Sheets issues and [docs/GOOGLE_SHEETS.md](docs/GOOGLE_SHEETS.md) for the copy-and-fill procedure.
+Смотри [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) для проблем портала/API/Sheets и [docs/GOOGLE_SHEETS.md](docs/GOOGLE_SHEETS.md) для процедуры создания и заполнения копии таблицы.

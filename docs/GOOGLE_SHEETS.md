@@ -1,16 +1,16 @@
-# Google Sheets handoff
+# Выгрузка в Google Sheets
 
-Template: [CU Review Template](https://docs.google.com/spreadsheets/d/1dsGYM0De0TNfNrKYwYFCkRuk9gp0ZxOUYydzyJEXZdI/edit)
+Шаблон: [Шаблон проверки ЦУ](https://docs.google.com/spreadsheets/d/1dsGYM0De0TNfNrKYwYFCkRuk9gp0ZxOUYydzyJEXZdI/edit)
 
-The template has a single `Проверка` sheet with frozen header/first column, score and aggregate-comment formulas, wrapping, widths, and neutral status formatting. It deliberately contains no student data and no green “checked” indicator. Its visible layout covers ten questions because that was the source course layout; it is a visual/formula baseline, not a limit on exports.
+В шаблоне есть один лист `Проверка` с закреплёнными шапкой и первым столбцом, формулами оценок и общего комментария, переносом текста, ширинами и нейтральным оформлением статусов. В нём намеренно нет данных студентов и зелёной отметки «проверено». Видимая структура рассчитана на десять вопросов, так как так выглядел исходный курс; это визуальная и формульная основа, а не ограничение выгрузки.
 
-## Required agent procedure
+## Обязательная процедура для агента
 
-1. Use Google Drive to copy the whole template into a **new** spreadsheet named for the course and assignment. Never edit this template.
-2. Use `data/sheets_payload.json` as the only data source. Update question header cells to the actual question text where supplied.
-3. If the payload has ten questions, write student names in column A; answers, per-question scores, and comments in each question’s three-cell group. Preserve formula columns B:K and L.
-4. If the payload has a different number of questions, create an equivalent layout: one score column per question, then one aggregate-comments column, then three columns (`answer`, `score`, `comment`) per question. Copy the template’s cell format, row heights, widths, and wrapping into added columns/rows; adjust aggregate formulas to the actual question count. Do not silently drop questions or add fake blank questions.
-5. Keep template formatting, frozen row/column, widths, row heights, and conditional formatting. Do not copy hidden columns from another workbook; do not add green fills or “checked” statuses.
-6. Compare every written value to the payload, confirm score/comment cells not deliberately written are blank, and return the new spreadsheet URL to the reviewer.
+1. Через Google Drive создай **новую** копию всего шаблона с названием курса и задания. Никогда не изменяй сам шаблон.
+2. Используй `data/sheets_payload.json` как единственный источник значений. Замени заголовки вопросов фактическим текстом, если он есть в payload.
+3. Если в payload десять вопросов, запиши ФИО в столбец A, а ответы, оценки и комментарии — в соответствующие тройки ячеек. Сохрани формульные столбцы B:K и L.
+4. Если число вопросов отличается, создай эквивалентную структуру: по одному столбцу оценки на вопрос, затем столбец общего комментария, затем по три столбца (`ответ`, `оценка`, `комментарий`) на вопрос. Перенеси в добавленные столбцы/строки формат ячеек шаблона, высоты, ширины и перенос текста; поправь агрегирующие формулы для фактического числа вопросов. Не отбрасывай вопросы и не добавляй фиктивные пустые вопросы.
+5. Сохрани оформление шаблона, закрепления, ширины, высоты строк и условные правила. Не копируй скрытые столбцы из другого файла и не добавляй зелёные заливки или статусы «проверено».
+6. Сверь каждое записанное значение с payload, проверь, что специально не заполнявшиеся оценки/комментарии пусты, и верни проверяющему URL новой таблицы.
 
-The reviewer checks the table manually and decides whether to transfer grades to the LMS.
+Проверяющий вручную смотрит таблицу и сам решает, переносить ли оценки в LMS.
