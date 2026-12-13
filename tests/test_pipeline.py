@@ -64,6 +64,18 @@ directory = "data"
             self.assertTrue((root / "data/review_export.csv").exists())
             self.assertEqual(json.loads((root / "data/sheets_payload.json").read_text())["question_count"], 3)
 
+    def test_download_uses_config_cookie_when_environment_is_empty(self):
+        with tempfile.TemporaryDirectory() as directory:
+            config = Path(directory) / "config.toml"
+            config.write_text("""[lms]
+list_url = "https://my.centraluniversity.ru/learn/tasks/students-tasks"
+cookie = "value="
+""", encoding="utf-8")
+            with patch.dict(os.environ, {"CU_BFF_COOKIE": ""}), patch.object(cli, "paged_list", return_value=[]) as fetch:
+                with self.assertRaisesRegex(SystemExit, "Ни одна работа"):
+                    cli.cmd_download(Namespace(config=config))
+            self.assertEqual(fetch.call_args.args[1:], ("bff.cookie=value=", "bff.cookie"))
+
     def test_cookie_header_accepts_value_or_full_pair(self):
         self.assertEqual(cli.cookie_header("value", "new.cookie"), "new.cookie=value")
         self.assertEqual(cli.cookie_header("new.cookie=value; another=x", "ignored"), "new.cookie=value; another=x")

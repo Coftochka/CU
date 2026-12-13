@@ -55,6 +55,7 @@ class Settings:
     list_api_url: str
     cookie_env: str
     cookie_name: str
+    cookie: str
     assignment_match: str
     expected_question_count: int
     output_dir: Path
@@ -67,8 +68,8 @@ def load_settings(path: Path) -> Settings:
     output = raw.get("output", {})
     source_url = str(lms["list_url"])
     parsed = urlsplit(source_url)
-    if parsed.netloc != "my.centraluniversity.ru":
-        raise ValueError("list_url должен указывать на my.centraluniversity.ru")
+    if parsed.scheme != "https" or parsed.netloc != "my.centraluniversity.ru":
+        raise ValueError("list_url должен указывать на https://my.centraluniversity.ru")
     if parsed.path == "/api/micro-lms/tasks":
         api_path = parsed.path
     elif parsed.path.startswith("/learn/tasks/students-tasks"):
@@ -85,6 +86,7 @@ def load_settings(path: Path) -> Settings:
         list_api_url=list_api_url,
         cookie_env=str(lms.get("cookie_env", "CU_BFF_COOKIE")),
         cookie_name=str(lms.get("cookie_name", "bff.cookie")),
+        cookie=str(lms.get("cookie", "")),
         assignment_match=str(selection.get("assignment_match", "")),
         expected_question_count=int(selection.get("expected_question_count", 0)),
         output_dir=output_dir,
@@ -183,8 +185,10 @@ def load_json(path: Path) -> Any:
 def cmd_download(args: argparse.Namespace) -> None:
     settings = load_settings(Path(args.config))
     cookie = os.getenv(settings.cookie_env)
+    if not cookie and settings.cookie:
+        cookie = f"{settings.cookie_name}={settings.cookie}"
     if not cookie:
-        raise SystemExit(f"Задай {settings.cookie_env}; безопасная инструкция для cookie — в README.md.")
+        raise SystemExit(f"Задай lms.cookie в локальном конфиге или {settings.cookie_env} в окружении.")
     items = paged_list(settings.list_api_url, cookie, settings.cookie_name)
     names = Counter((item.get("exercise") or {}).get("name", "") for item in items)
     if settings.assignment_match:

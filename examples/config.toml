@@ -1,8 +1,10 @@
-# Скопируй этот файл как config.toml. Не записывай cookie в файл.
+# Скопируй этот файл как config.toml. Git игнорирует локальный конфиг.
 
 [lms]
 # Вставь любую ссылку ЦУ на /learn/tasks/students-tasks. Параметры фильтра сохраняются.
 list_url = "https://my.centraluniversity.ru/learn/tasks/students-tasks?pageNumber=0&pageSize=10&course=1204&state=review"
+# Временное значение из чата агент добавляет только в локальный конфиг.
+# cookie = ""
 # Имя переменной окружения, содержащее только значение bff.cookie.
 cookie_env = "CU_BFF_COOKIE"
 # Имя cookie. Для текущего контракта веб-сессии ЦУ оставь bff.cookie.
