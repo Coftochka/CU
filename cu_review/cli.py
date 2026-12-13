@@ -1,4 +1,4 @@
-"""Команды read-only выгрузки LMS и локальной подготовки проверки."""
+"""Команды выгрузки, проверки и публикации работ LMS."""
 from __future__ import annotations
 
 import argparse
@@ -329,6 +329,18 @@ def build_parser() -> argparse.ArgumentParser:
         command = sub.add_parser(name)
         command.add_argument("--directory", default="data", help="Каталог с данными")
         command.set_defaults(func=func)
+    from .publish import cmd_publish
+
+    publish = sub.add_parser("publish", help="Сверить и опубликовать утверждённые результаты в LMS")
+    publish.add_argument("--config", default="config.toml", help="Путь к config.toml")
+    publish.add_argument("--directory", help="Каталог данных, по умолчанию output.directory")
+    selection = publish.add_mutually_exclusive_group(required=True)
+    selection.add_argument("--all", action="store_true", help="Все работы из submissions.json")
+    selection.add_argument("--submission-id", type=int, help="ID работы из URL")
+    selection.add_argument("--student-id", help="ID студента из submissions.json")
+    selection.add_argument("--student", help="ФИО студента целиком")
+    publish.add_argument("--apply", action="store_true", help="Отправить баллы и комментарии в LMS")
+    publish.set_defaults(func=cmd_publish)
     return parser
 
 
@@ -336,5 +348,5 @@ def main() -> None:
     args = build_parser().parse_args()
     try:
         args.func(args)
-    except (OSError, ValueError, KeyError) as error:
+    except (OSError, ValueError, KeyError, RuntimeError) as error:
         raise SystemExit(f"Error: {error}") from error
