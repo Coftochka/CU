@@ -1,0 +1,18 @@
+# Copy this file to config.toml. Do not put a cookie in this file.
+
+[lms]
+# Paste any CU task-list URL from /learn/tasks/students-tasks. Query filters are preserved.
+list_url = "https://my.centraluniversity.ru/learn/tasks/students-tasks?pageNumber=0&pageSize=10&course=1204&state=review"
+# Environment variable holding only the value of bff.cookie.
+cookie_env = "CU_BFF_COOKIE"
+# Cookie name. Leave bff.cookie for the currently known CU web session contract.
+cookie_name = "bff.cookie"
+
+[selection]
+# Optional case-insensitive substring or regular expression. Leave blank to select every task in the filtered queue.
+assignment_match = ""
+# Optional safety check. Use 0 when assignments legitimately have variable question counts.
+expected_question_count = 0
+
+[output]
+directory = "data"

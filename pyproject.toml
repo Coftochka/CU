@@ -1,0 +1,8 @@
+[project]
+name = "cu-review-agent"
+version = "0.1.0"
+description = "Portable Central University submission export and review handoff workflow"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 100
