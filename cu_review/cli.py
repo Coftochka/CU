@@ -68,13 +68,16 @@ def load_settings(path: Path) -> Settings:
     query = [(key, value) for key, value in parse_qsl(parsed.query, keep_blank_values=True)
              if key not in {"pageNumber", "pageSize", "limit", "offset"}]
     list_api_url = urlunsplit((parsed.scheme, parsed.netloc, api_path, urlencode(query, doseq=True), ""))
+    output_dir = Path(output.get("directory", "data"))
+    if not output_dir.is_absolute():
+        output_dir = path.parent / output_dir
     return Settings(
         list_api_url=list_api_url,
         cookie_env=str(lms.get("cookie_env", "CU_BFF_COOKIE")),
         cookie_name=str(lms.get("cookie_name", "bff.cookie")),
         assignment_match=str(selection.get("assignment_match", "")),
         expected_question_count=int(selection.get("expected_question_count", 0)),
-        output_dir=Path(output.get("directory", "data")),
+        output_dir=output_dir,
     )
 
 

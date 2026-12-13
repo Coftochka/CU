@@ -31,7 +31,7 @@ python3 -m cu_review export-csv
 python3 -m cu_review make-sheets-payload
 ```
 
-Generated data stays under `data/`, which is ignored by Git.
+Generated data stays under the configured output directory (normally `data/` beside `config.toml`), which is ignored by Git.
 
 ## Getting a temporary session cookie
 
