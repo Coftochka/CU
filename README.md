@@ -8,9 +8,7 @@
 
 ## Проект 2
 
-Для запуска нужен закрытый архив работ в `presets/Project2/project-part-2-attachments/` с `manifest.json`. Ссылку на образец можно сохранить в локальном `presets/Project2/reference-url.txt`.
-
-`python3 -m cu_review project2-queue --config config.toml` сопоставляет актуальную очередь проверяющего с локальным архивом по ID работы. Далее агент проверяет работы, создаёт Google-копии, собирает итоговую таблицу и по отдельной просьбе публикует подтверждённые строки командой `publish-project2`. Все шаги описаны в [инструкции проекта 2](presets/Project2/AGENTS.md).
+Содержательная проверка и формат комментария описаны в [p2_criteria.md](presets/Project2/p2_criteria.md). Порядок отбора работ, сохранения результатов и публикации описан в [prompt.md](presets/Project2/prompt.md).
 
 ## Обычные домашние задания
 
