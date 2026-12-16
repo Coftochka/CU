@@ -1,4 +1,4 @@
-"""Команды выгрузки, проверки и публикации работ LMS."""
+"""Выгрузка работ из LMS, подготовка проверки и публикация подтверждённых результатов."""
 from __future__ import annotations
 
 import argparse
@@ -319,18 +319,32 @@ def cmd_sheets_payload(args: argparse.Namespace) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    from .project2 import cmd_project2_queue
+    from .publish import cmd_publish
+    from .publish_project2 import cmd_publish_project2
+    from .sync import cmd_sync
+
     parser = RussianArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
+    sync = sub.add_parser("sync", help="Получить обновления Git и применить fast-forward")
+    sync.set_defaults(func=cmd_sync)
+    queue = sub.add_parser("project2-queue", help="Сверить очередь проекта 2 с локальными работами")
+    queue.add_argument("--config", default="config.toml", help="Путь к config.toml")
+    queue.set_defaults(func=cmd_project2_queue)
     download = sub.add_parser("download", help="Скачать работы из LMS")
     download.add_argument("--config", default="config.toml", help="Путь к config.toml")
     download.set_defaults(func=cmd_download)
+    publish = sub.add_parser("publish-project2", help="Сверить и опубликовать итоги проекта 2")
+    publish.add_argument("--sheet-url", required=True, help="Ссылка на итоговую таблицу Google")
+    publish.add_argument("--snapshot", required=True, help="Свежий JSON листа «Итоги» из коннектора")
+    publish.add_argument("--config", default="config.toml", help="Путь к config.toml")
+    publish.add_argument("--apply", action="store_true", help="Записать подтверждённые результаты в LMS")
+    publish.set_defaults(func=cmd_publish_project2)
     for name, func in (("prepare-review", cmd_prepare_review), ("validate-review", cmd_validate_review),
                        ("export-csv", cmd_export_csv), ("make-sheets-payload", cmd_sheets_payload)):
         command = sub.add_parser(name)
         command.add_argument("--directory", default="data", help="Каталог с данными")
         command.set_defaults(func=func)
-    from .publish import cmd_publish
-
     publish = sub.add_parser("publish", help="Сверить и опубликовать утверждённые результаты в LMS")
     publish.add_argument("--config", default="config.toml", help="Путь к config.toml")
     publish.add_argument("--directory", help="Каталог данных, по умолчанию output.directory")
