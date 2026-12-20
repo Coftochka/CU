@@ -11,7 +11,7 @@ from cu_review import publish_project2 as module
 
 URL = "https://docs.google.com/spreadsheets/d/summary/edit?gid=55"
 SOURCE = "https://docs.google.com/spreadsheets/d/source/edit"
-COMMENT = "Письменная часть · 8/10\n\nПричина <тест> & проверка."
+COMMENT = "Письменная часть 8/10\n\nПричина <тест> & проверка."
 
 
 class FakeLMS:
@@ -78,7 +78,7 @@ class Project2PublishTest(unittest.TestCase):
         self.assertEqual(lms.writes, [
             ("PUT", path + "/evaluate", {"score": 8, "scoreSkillLevel": None, "extraScore": None}),
             ("POST", path + "/comments", {
-                "content": "<p>Письменная часть · 8/10</p><p></p>"
+                "content": "<p>Письменная часть 8/10</p><p></p>"
                            "<p>Причина &lt;тест&gt; &amp; проверка.</p>",
                 "attachments": [],
             }),

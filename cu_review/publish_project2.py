@@ -102,8 +102,9 @@ def prepare(snapshot: dict, url: str) -> tuple[list[Review], int]:
         if (type(score) not in (int, float) or not 0 <= score <= 10 or int(score) != score
                 or not re.fullmatch(r"[1-9][0-9]*", str(exercise))):
             raise ValueError(f"Строка {line}: нужен целый балл 0–10 и ID задания.")
+        score_header = comment.splitlines()[0].strip().replace(" \u00b7 ", " ")
         if (visible_comment != comment
-                or comment.splitlines()[0].strip() != f"Письменная часть · {int(score)}/10"):
+                or score_header != f"Письменная часть {int(score)}/10"):
             raise ValueError(f"Строка {line}: импортированный комментарий или балл расходятся.")
         reviews.append(Review(int(task_id), student, int(score), comment.strip(),
                               str(exercise), reviewer))
